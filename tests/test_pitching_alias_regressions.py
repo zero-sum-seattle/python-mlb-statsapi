@@ -257,3 +257,65 @@ def test_parsed_pitching_season_split_carries_fixed_fields():
     assert season.groundouts == 160
     assert season.airouts == 168
     assert advanced.strikeouts_to_walks == pytest.approx(7.30)
+
+
+# Each fixed field: (model, attribute, key MLB sends, historical output key).
+# The historical key is what model_dump(by_alias=True) produced before this
+# fix, so data exported with older versions must keep loading and the output
+# shape must not change.
+FIXED_FIELDS = [
+    (SimplePitchingSplit, "flyouts", "flyOuts", "flyouts"),
+    (SimplePitchingSplit, "groundouts", "groundOuts", "groundouts"),
+    (SimplePitchingSplit, "airouts", "airOuts", "airouts"),
+    (SimplePitchingSplit, "groundouts_to_airouts", "groundOutsToAirouts", "groundoutsToAirouts"),
+    (AdvancedPitchingSplit, "flyouts", "flyOuts", "flyouts"),
+    (AdvancedPitchingSplit, "popouts", "popOuts", "popouts"),
+    (AdvancedPitchingSplit, "lineouts", "lineOuts", "lineouts"),
+    (AdvancedPitchingSplit, "groundouts", "groundOuts", "groundouts"),
+    (AdvancedPitchingSplit, "flyball_percentage", "flyBallPercentage", "flyballPercentage"),
+    (AdvancedPitchingSplit, "strikeouts_to_walks", "strikesoutsToWalks", "strikeoutsToWalks"),
+]
+
+
+@pytest.mark.parametrize("model, field, mlb_key, output_key", FIXED_FIELDS)
+def test_older_export_key_still_loads(model, field, mlb_key, output_key):
+    split = model.model_validate({output_key: 7})
+
+    assert getattr(split, field) == 7
+
+
+@pytest.mark.parametrize("model, field, mlb_key, output_key", FIXED_FIELDS)
+def test_mlb_key_is_dumped_under_the_historical_output_key(model, field, mlb_key, output_key):
+    dumped = model.model_validate({mlb_key: 7}).model_dump(by_alias=True)
+
+    assert dumped[output_key] == 7
+    assert mlb_key not in dumped
+
+
+def test_groundouts_to_airouts_round_trips_through_an_export():
+    """The maintainer's example: MLB's key in, the existing key out, and back in."""
+    parsed = SimplePitchingSplit.model_validate({"groundOutsToAirouts": "0.95"})
+    exported = parsed.model_dump(by_alias=True, exclude_none=True)
+
+    assert exported == {"groundoutsToAirouts": 0.95}
+    assert SimplePitchingSplit.model_validate(exported).groundouts_to_airouts == pytest.approx(0.95)
+
+
+def test_strikeouts_to_walks_reads_mlb_typo_but_writes_correct_spelling():
+    parsed = AdvancedPitchingSplit.model_validate({"strikesoutsToWalks": "7.30"})
+
+    assert parsed.model_dump(by_alias=True, exclude_none=True) == {"strikeoutsToWalks": 7.3}
+
+
+@pytest.mark.parametrize(
+    "model, payload",
+    [
+        (SimplePitchingSplit, SKUBAL_2025_SEASON),
+        (AdvancedPitchingSplit, SKUBAL_2025_SEASON_ADVANCED),
+    ],
+)
+def test_full_payload_round_trips_through_by_alias_export(model, payload):
+    original = model.model_validate(payload)
+    reloaded = model.model_validate(original.model_dump(by_alias=True))
+
+    assert reloaded == original

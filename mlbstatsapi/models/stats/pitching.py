@@ -151,9 +151,24 @@ class SimplePitchingSplit(MLBBaseModel):
     age: Optional[int] = None
     games_played: Optional[int] = Field(default=None, alias="gamesPlayed")
     games_started: Optional[int] = Field(default=None, alias="gamesStarted")
-    flyouts: Optional[int] = Field(default=None, alias="flyOuts")
-    groundouts: Optional[int] = Field(default=None, alias="groundOuts")
-    airouts: Optional[int] = Field(default=None, alias="airOuts")
+    # MLB sends camelCase *Outs keys, but these fields were historically
+    # serialized as the lowercase names. Read both; keep writing the old keys
+    # so previously exported data round-trips unchanged.
+    flyouts: Optional[int] = Field(
+        default=None,
+        alias="flyouts",
+        validation_alias=AliasChoices("flyOuts", "flyouts"),
+    )
+    groundouts: Optional[int] = Field(
+        default=None,
+        alias="groundouts",
+        validation_alias=AliasChoices("groundOuts", "groundouts"),
+    )
+    airouts: Optional[int] = Field(
+        default=None,
+        alias="airouts",
+        validation_alias=AliasChoices("airOuts", "airouts"),
+    )
     runs: Optional[int] = None
     doubles: Optional[int] = None
     triples: Optional[int] = None
@@ -195,7 +210,11 @@ class SimplePitchingSplit(MLBBaseModel):
     wild_pitches: Optional[int] = Field(default=None, alias="wildPitches")
     pickoffs: Optional[int] = None
     total_bases: Optional[int] = Field(default=None, alias="totalBases")
-    groundouts_to_airouts: Optional[float] = Field(default=None, alias="groundOutsToAirouts")
+    groundouts_to_airouts: Optional[float] = Field(
+        default=None,
+        alias="groundoutsToAirouts",
+        validation_alias=AliasChoices("groundOutsToAirouts", "groundoutsToAirouts"),
+    )
     win_percentage: Optional[float] = Field(default=None, alias="winPercentage")
     pitches_per_inning: Optional[float] = Field(default=None, alias="pitchesPerInning")
     games_finished: Optional[int] = Field(default=None, alias="gamesFinished")
@@ -356,11 +375,11 @@ class AdvancedPitchingSplit(MLBBaseModel):
     base_on_balls_per_9: Optional[float] = Field(default=None, alias="baseOnBallsPer9")
     home_runs_per_9: Optional[float] = Field(default=None, alias="homeRunsPer9")
     hits_per_9: Optional[float] = Field(default=None, alias="hitsPer9")
-    # MLB spells this key "strikesoutsToWalks" (extra "s"). Accept the
-    # correctly spelled form too in case MLB ever fixes the typo.
+    # MLB spells this key "strikesoutsToWalks" (extra "s"). Read MLB's
+    # spelling and the existing one, but keep writing "strikeoutsToWalks".
     strikeouts_to_walks: Optional[float] = Field(
         default=None,
-        alias="strikesoutsToWalks",
+        alias="strikeoutsToWalks",
         validation_alias=AliasChoices("strikesoutsToWalks", "strikeoutsToWalks"),
     )
     stolen_bases: Optional[int] = Field(default=None, alias="stolenBases")
@@ -392,10 +411,27 @@ class AdvancedPitchingSplit(MLBBaseModel):
     home_runs_per_plate_appearance: Optional[float] = Field(default=None, alias="homeRunsPerPlateAppearance")
     walks_per_strikeout: Optional[float] = Field(default=None, alias="walksPerStrikeout")
     iso: Optional[float] = None
-    flyouts: Optional[int] = Field(default=None, alias="flyOuts")
-    popouts: Optional[int] = Field(default=None, alias="popOuts")
-    lineouts: Optional[int] = Field(default=None, alias="lineOuts")
-    groundouts: Optional[int] = Field(default=None, alias="groundOuts")
+    # Read MLB's camelCase keys; keep writing the historical lowercase keys.
+    flyouts: Optional[int] = Field(
+        default=None,
+        alias="flyouts",
+        validation_alias=AliasChoices("flyOuts", "flyouts"),
+    )
+    popouts: Optional[int] = Field(
+        default=None,
+        alias="popouts",
+        validation_alias=AliasChoices("popOuts", "popouts"),
+    )
+    lineouts: Optional[int] = Field(
+        default=None,
+        alias="lineouts",
+        validation_alias=AliasChoices("lineOuts", "lineouts"),
+    )
+    groundouts: Optional[int] = Field(
+        default=None,
+        alias="groundouts",
+        validation_alias=AliasChoices("groundOuts", "groundouts"),
+    )
     fly_hits: Optional[int] = Field(default=None, alias="flyHits")
     pop_hits: Optional[int] = Field(default=None, alias="popHits")
     line_hits: Optional[int] = Field(default=None, alias="lineHits")
@@ -405,7 +441,11 @@ class AdvancedPitchingSplit(MLBBaseModel):
     bequeathed_runners: Optional[int] = Field(default=None, alias="bequeathedRunners")
     bequeathed_runners_scored: Optional[int] = Field(default=None, alias="bequeathedRunnersScored")
     innings_pitched_per_game: Optional[str] = Field(default=None, alias="inningsPitchedPerGame")
-    flyball_percentage: Optional[float] = Field(default=None, alias="flyBallPercentage")
+    flyball_percentage: Optional[float] = Field(
+        default=None,
+        alias="flyballPercentage",
+        validation_alias=AliasChoices("flyBallPercentage", "flyballPercentage"),
+    )
 
     @field_validator(
         "winning_percentage",
