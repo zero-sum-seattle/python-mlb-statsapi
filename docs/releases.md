@@ -4,6 +4,7 @@ Release notes describe user-visible changes, compatibility guidance, and validat
 
 ## Releases
 
+- [1.1.3](releases/1.1.3.md) — restore missing pitching stats without changing exported keys
 - [1.1.2](releases/1.1.2.md) — tolerate missing codes in MLB code-description payloads
 - [1.1.1](releases/1.1.1.md) — numeric stat field and MLB sentinel handling corrections
 - [1.1.0](releases/1.1.0.md) — first-class asynchronous client support
